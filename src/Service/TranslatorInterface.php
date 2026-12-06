@@ -24,3 +24,4 @@ interface TranslatorInterface
      */
     public function getUsage(): ?object;
 }
+

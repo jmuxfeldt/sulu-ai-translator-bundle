@@ -37,7 +37,7 @@ class OpenAIService implements TranslatorInterface
                 ['role' => 'system', 'content' => $systemPrompt],
                 ['role' => 'user', 'content' => $userPrompt],
             ],
-            'temperature' => 0.3,
+//             'temperature' => 0.3,
         ]);
 
         $translatedText = $response->choices[0]->message->content ?? '';
