@@ -4,24 +4,26 @@ declare(strict_types=1);
 
 namespace Robole\SuluAITranslatorBundle\Controller\Admin;
 
+use Robole\SuluAITranslatorBundle\Admin\AITranslatorAdmin;
 use Robole\SuluAITranslatorBundle\Service\TranslatorInterface;
-use FOS\RestBundle\View\ViewHandlerInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class TranslationController extends AbstractController
 {
     public function __construct(
-        private TranslatorInterface $translatorService,
-        private ViewHandlerInterface $viewHandler,
+        private readonly TranslatorInterface $translatorService,
+        private readonly SecurityCheckerInterface $securityChecker,
         private array $localeMapping
-    ) {
-    }
+    ) {}
 
     /**
-     * Returns ISO 3166-1 compatible language key from bundle configuration
+     * Returns ISO 3166-1 compatible language key from bundle configuration.
      *
      * @see https://developers.deepl.com/docs/resources/supported-languages#target-languages
      */
@@ -30,21 +32,25 @@ class TranslationController extends AbstractController
         return $this->localeMapping[$language] ?? null;
     }
 
-        /**
-     * Returns translator service usage statistics
+    /**
+     * Returns translator service usage statistics.
      *
      * @return Response
      */
     public function getTranslateUsageAction()
     {
+        if (!$this->securityChecker->hasPermission(AITranslatorAdmin::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
+            throw new AccessDeniedException();
+        }
+
         return new JsonResponse($this->translatorService->getUsage());
     }
 
     /**
-     * Translate text from source to target language using configured translator service.
+     * Translate text from source to target language using the configured translator service.
      * Translation is done in backend for security and API key protection.
      *
-     * @param Request $request
+     * @see https://github.com/DeepLcom/deepl-php?tab=readme-ov-file#translating-text
      *
      * @return Response
      */
@@ -54,7 +60,7 @@ class TranslationController extends AbstractController
 
         if (!$text || empty($text)) {
             return new JsonResponse([
-                "translation" => ""
+                'translation' => ''
             ]);
         }
 
@@ -63,8 +69,8 @@ class TranslationController extends AbstractController
 
         if (!$target) {
             return new JsonResponse([
-                "translation" => $text,
-                "error" => "Translation failed: Target language not set"
+                'translation' => $text,
+                'error' => 'Translation failed: Target language not set'
             ]);
         }
 
@@ -85,7 +91,7 @@ class TranslationController extends AbstractController
         }
 
         return new JsonResponse([
-            "translation" => $result->text
+            'translation' => $result->text
         ]);
     }
 }
